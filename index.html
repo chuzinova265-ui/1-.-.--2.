@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5">
+<title>Игра «Машина» — учим направления</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden}
+body{font-family:Arial,Helvetica,sans-serif;background:#d4e9f7;position:relative}
+
+.train-bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.train-bg svg{width:100%;height:100%;display:block}
+
+.card-container{
+  width: calc(30% + 280px);
+  height: calc(100vh - 80px);
+  margin: 40px auto;
+  transform: translateX(-175px);
+  position: relative;
+  z-index: 2;
+}
+.card{
+  width:100%;
+  height:100%;
+  background:linear-gradient(145deg,rgba(255,245,230,0.95),rgba(255,225,200,0.95));
+  border-radius:30px;
+  box-shadow:0 10px 40px rgba(0,0,0,0.15);
+  padding:18px 20px;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  overflow:hidden;
+  color:#2d1b0e;
+  border:8px solid #8B4513;
+  outline:4px dashed #DEB887;
+  outline-offset:-14px;
+}
+.card-header{display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0}
+.card-title{font-size:clamp(26px,3.2vw,42px);font-weight:900;color:#3d1f0a;letter-spacing:1px;text-shadow:1px 1px 2px rgba(255,255,255,0.6)}
+.card-subtitle{font-size:clamp(22px,2.8vw,34px);color:#1b5e20;font-weight:800;margin-bottom:4px}
+
+.grid-wrapper{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:4px}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  grid-template-rows:repeat(3,1fr);
+  gap:4px;
+  width:100%;
+  height:100%;
+  max-height:55vh;
+  aspect-ratio:4/3;
+  background:transparent;
+  border:3px solid #8B4513;
+  border-radius:10px;
+  padding:4px;
+  position:relative;
+}
+.cell{
+  background:#ffffff;
+  border:1px solid #d4c3a3;
+  border-radius:4px;
+  position:relative;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background 0s;
+}
+.cell:hover{background:#ffffff}
+
+.car{
+  position:absolute;
+  font-size:4em;
+  cursor:grab;
+  transition:transform 0.35s ease, top 0.35s ease, left 0.35s ease;
+  z-index:5;
+  display:inline-block;
+  touch-action:none;
+  line-height:1;
+}
+.car.dragging{cursor:grabbing;transition:none;z-index:10}
+
+.controls{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+  margin-top:10px;
+  flex-shrink:0;
+}
+.arrow-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.arrow-btn{
+  width:clamp(60px,9vw,90px);
+  height:clamp(60px,9vw,90px);
+  border:3px solid #8B4513;
+  background:linear-gradient(145deg,#fff5d6,#ffe4b5);
+  border-radius:14px;
+  font-size:clamp(32px,4.5vw,56px);
+  cursor:pointer;
+  box-shadow:0 4px 8px rgba(0,0,0,0.15);
+  transition:transform 0.15s, box-shadow 0.15s;
+  display:flex;align-items:center;justify-content:center;
+  line-height:1;
+}
+.arrow-btn:active{transform:translateY(2px);box-shadow:0 2px 4px rgba(0,0,0,0.15)}
+.arrow-btn:focus{outline:3px solid #ff6f00;outline-offset:2px}
+
+.action-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.action-btn{
+  padding:12px 24px;
+  border:3px solid #8B4513;
+  background:linear-gradient(145deg,#ffe9a8,#ffc870);
+  border-radius:14px;
+  font-size:clamp(15px,1.9vw,19px);
+  font-weight:700;
+  color:#3d1f0a;
+  cursor:pointer;
+  box-shadow:0 4px 8px rgba(0,0,0,0.15);
+}
+.action-btn:focus{outline:3px solid #ff6f00;outline-offset:2px}
+
+.report{
+  margin-top:8px;
+  padding:6px 14px;
+  background:transparent;
+  border-radius:10px;
+  font-weight:900;
+  color:#e53935;
+  font-size:clamp(16px,2.2vw,24px);
+  text-align:center;
+  min-height:28px;
+}
+
+/* ✅ (5) Кнопка-микрофон на странице 1 */
+.mic-btn{
+  display:block;
+  margin:8px auto 0;
+  padding:10px 18px;
+  background:linear-gradient(145deg,#E3F2FD,#BBDEFB);
+  border:2px solid #1565C0;
+  border-radius:14px;
+  cursor:pointer;
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:clamp(14px,1.8vw,17px);
+  font-weight:700;
+  color:#1565C0;
+  box-shadow:0 3px 0 #90CAF9;
+  transition:transform 0.08s ease, box-shadow 0.08s ease, background 0.2s ease;
+}
+.mic-btn:hover{background:linear-gradient(145deg,#BBDEFB,#90CAF9)}
+.mic-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #90CAF9}
+.mic-btn:focus-visible{outline:3px solid #FF8F00;outline-offset:2px}
+
+.message{
+  position:fixed;
+  top:20px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:14px 28px;
+  border-radius:16px;
+  font-weight:700;
+  font-size:clamp(15px,2.2vw,22px);
+  color:#fff;
+  box-shadow:0 6px 20px rgba(0,0,0,0.3);
+  z-index:100;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 0.3s;
+  text-align:center;
+  max-width:90%;
+}
+.message.show{opacity:1}
+.message.err{background:linear-gradient(145deg,#e53935,#c62828)}
+.message.ok{background:linear-gradient(145deg,#43a047,#2e7d32)}
+
+.hearts-bg{
+  position:fixed;
+  top:0;left:0;width:100%;height:100%;
+  z-index:1;
+  pointer-events:none;
+  overflow:hidden;
+  display:none;
+}
+.hearts-bg.active{display:block}
+.heart{
+  position:absolute;
+  bottom:-60px;
+  font-size:clamp(20px,2.8vw,36px);
+  opacity:0.8;
+  animation:floatUp linear infinite;
+  will-change:transform;
+}
+@keyframes floatUp{
+  0%{transform:translateY(0) rotate(0deg);opacity:0}
+  10%{opacity:0.85}
+  90%{opacity:0.85}
+  100%{transform:translateY(-110vh) rotate(360deg);opacity:0}
+}
+
+@media(max-width:1024px){
+  .card-container{width:calc(25% + 180px);height:calc(100vh - 60px);margin:30px auto;transform:translateX(-155px)}
+}
+@media(max-width:768px){
+  .card-container{width:calc(20% + 120px);height:calc(100vh - 40px);margin:20px auto;transform:translateX(-125px)}
+  .grid{max-height:50vh}
+}
+@media(max-width:480px){
+  .card-container{width:80px;height:calc(100vh - 20px);margin:10px auto;transform:translateX(-95px)}
+  .card{padding:8px}
+  .grid{gap:2px;padding:2px;max-height:45vh}
+  .arrow-btn,.action-btn{padding:8px 12px}
+}
+@media(max-width:360px){
+  .card-container{width:50px;height:calc(100vh - 10px);margin:5px auto;transform:translateX(-85px)}
+  .grid{max-height:40vh}
+  .arrow-row{gap:8px}
+}
+@media(min-height:1200px){
+  .card-container{height:calc(100vh - 100px)}
+  .grid{max-height:65vh}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .card-container{height:calc(100vh - 20px);width:calc(45% + 200px);margin:10px auto;transform:translateX(-220px)}
+  .card{padding:10px 14px}
+  .grid{max-height:55vh}
+  .card-title{font-size:clamp(20px,2.8vw,34px)}
+  .card-subtitle{font-size:clamp(18px,2.2vw,28px);margin-bottom:2px}
+  .arrow-btn{width:clamp(50px,6vw,70px);height:clamp(50px,6vw,70px)}
+  .action-btn{padding:8px 16px}
+  .report{padding:4px 10px;font-size:clamp(14px,1.6vw,18px)}
+}
+</style>
+</head>
+<body>
+
+<div class="train-bg" aria-hidden="true">
+<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#b3d9f2"/><stop offset="60%" stop-color="#e6f2ff"/><stop offset="100%" stop-color="#f2e6d9"/></linearGradient>
+<linearGradient id="grassGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#7cb342"/><stop offset="100%" stop-color="#558b2f"/></linearGradient>
+</defs>
+<rect width="1920" height="1080" fill="url(#skyGrad)"/>
+<circle cx="1700" cy="140" r="80" fill="#ffd54f" opacity="0.9"/>
+<circle cx="1700" cy="140" r="60" fill="#fff8e1" opacity="0.4"/>
+<g fill="#ffffff" opacity="0.7">
+<ellipse cx="200" cy="130" rx="120" ry="40"/><ellipse cx="310" cy="110" rx="90" ry="35"/><ellipse cx="130" cy="150" rx="70" ry="25"/>
+<ellipse cx="900" cy="100" rx="150" ry="45"/><ellipse cx="1050" cy="80" rx="100" ry="35"/><ellipse cx="800" cy="130" rx="80" ry="25"/>
+<ellipse cx="1400" cy="160" rx="130" ry="35"/><ellipse cx="1520" cy="140" rx="90" ry="30"/>
+</g>
+<path d="M0 730 Q 100 680 200 720 Q 300 660 400 710 Q 500 670 600 720 Q 700 680 800 730 Q 900 690 1000 730 Q 1100 680 1200 720 Q 1300 660 1400 710 Q 1500 670 1600 730 Q 1700 690 1800 730 Q 1900 680 1920 720 L 1920 780 L 0 780 Z" fill="#5d8a3c" opacity="0.5"/>
+<rect x="0" y="780" width="1920" height="300" fill="url(#grassGrad)"/>
+<g stroke="#2e5a1e" stroke-width="2" stroke-linecap="round" opacity="0.6">
+<line x1="50" y1="800" x2="48" y2="785"/><line x1="55" y1="800" x2="58" y2="783"/><line x1="60" y1="802" x2="57" y2="786"/>
+<line x1="120" y1="798" x2="117" y2="782"/><line x1="125" y1="800" x2="128" y2="784"/><line x1="130" y1="801" x2="127" y2="785"/>
+</g>
+<g font-size="90" opacity="0.7">
+<text x="80" y="820">🌲</text><text x="250" y="830">🌳</text><text x="480" y="810">🌲</text><text x="680" y="820">🌳</text>
+<text x="880" y="830">🌲</text><text x="1080" y="810">🌳</text><text x="1480" y="830">🌳</text><text x="1680" y="810">🌲</text>
+</g>
+<g font-size="32" opacity="0.7">
+<text x="120" y="850">🌹</text><text x="220" y="870">🌻</text><text x="320" y="840">🌼</text><text x="420" y="880">🌹</text>
+</g>
+<text x="1200" y="950" font-size="500" style="filter: drop-shadow(0 6px 12px rgba(0,0,0,0.35));">🛻</text>
+</svg>
+</div>
+
+<main class="card-container" aria-label="Игра «Машина»">
+  <section class="card" aria-label="Игровая карточка">
+    <header class="card-header">
+      <h1 id="gameTitle" class="card-title">Машина</h1>
+      <p id="gameSubtitle" class="card-subtitle">Учим направления</p>
+    </header>
+
+    <figure class="grid-wrapper">
+      <div id="grid" class="grid" role="grid" aria-label="Игровое поле 3 на 4 клетки"></div>
+    </figure>
+
+    <nav class="controls" aria-label="Управление игрой">
+      <div class="arrow-row" role="group" aria-label="Кнопки направлений">
+        <button id="btnUp" class="arrow-btn" aria-label="Вверх" title="Вверх">⬆️</button>
+        <button id="btnLeft" class="arrow-btn" aria-label="Влево" title="Влево">⬅️</button>
+        <button id="btnRight" class="arrow-btn" aria-label="Вправо" title="Вправо">➡️</button>
+        <button id="btnDown" class="arrow-btn" aria-label="Вниз" title="Вниз">⬇️</button>
+      </div>
+      <div id="extraRow" class="action-row"></div>
+      <output id="report" class="report" aria-live="polite">Результат: допущено ошибок – 0</output>
+    </nav>
+  </section>
+</main>
+
+<div id="message" class="message" role="status" aria-live="assertive"></div>
+<div class="hearts-bg" id="heartsBg" aria-hidden="true"></div>
+
+<script>
+const ROWS = 3, COLS = 4;
+const grid = document.getElementById('grid');
+const title = document.getElementById('gameTitle');
+const subtitle = document.getElementById('gameSubtitle');
+const report = document.getElementById('report');
+const messageEl = document.getElementById('message');
+const extraRow = document.getElementById('extraRow');
+const heartsBg = document.getElementById('heartsBg');
+
+let currentPage = 1;
+let carRow = 0, carCol = 1;
+let errors = 0;
+let selectedDir = null;
+let rememberSequence = [];
+let userSequence = [];
+
+function buildGrid(){
+  grid.innerHTML = '';
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+      cell.setAttribute('role','gridcell');
+      cell.setAttribute('aria-label',`Клетка ряд ${r+1}, столбец ${c+1}`);
+      cell.addEventListener('click',()=>onCellClick(r,c));
+      cell.addEventListener('pointerup',(e)=>{
+        if(carDragging) completeDragToCell(r,c);
+      });
+      grid.appendChild(cell);
+    }
+  }
+  placeCar();
+}
+
+function getCell(r,c){
+  return grid.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`);
+}
+
+function placeCar(){
+  const old = grid.querySelector('.car');
+  if(old) old.remove();
+  const cell = getCell(carRow,carCol);
+  if(!cell) return;
+  const car = document.createElement('span');
+  car.className = 'car';
+  car.textContent = '🚗';
+  car.setAttribute('role','img');
+  car.setAttribute('aria-label','Машина');
+  cell.appendChild(car);
+  attachDrag(car);
+}
+
+let carDragging = false;
+let dragStartCell = null;
+let dragGhost = null;
+
+function attachDrag(car){
+  car.addEventListener('pointerdown',(e)=>{
+    carDragging = true;
+    dragStartCell = {r:carRow, c:carCol};
+    car.classList.add('dragging');
+    dragGhost = document.createElement('span');
+    dragGhost.textContent = '🚗';
+    dragGhost.style.position='fixed';
+    dragGhost.style.pointerEvents='none';
+    dragGhost.style.fontSize = window.getComputedStyle(car).fontSize;
+    dragGhost.style.zIndex = '1000';
+    dragGhost.style.transition='transform 0.1s';
+    moveGhost(e.clientX,e.clientY,0);
+    document.body.appendChild(dragGhost);
+    car.style.opacity = '0.4';
+    car.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  car.addEventListener('pointermove',(e)=>{
+    if(!carDragging) return;
+    const dx = e.movementX || 0;
+    moveGhost(e.clientX, e.clientY, dx);
+  });
+  car.addEventListener('pointerup',(e)=>{
+    if(!carDragging) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    if(el && el.classList.contains('cell')){
+      const r = parseInt(el.dataset.row);
+      const c = parseInt(el.dataset.col);
+      completeDragToCell(r,c);
+    } else {
+      finishDrag();
+    }
+  });
+  car.addEventListener('pointercancel',()=>finishDrag());
+}
+
+function moveGhost(x,y,dx){
+  if(!dragGhost) return;
+  dragGhost.style.left = (x - 30) + 'px';
+  dragGhost.style.top  = (y - 30) + 'px';
+  if(dx > 0) dragGhost.style.transform = 'rotate(15deg)';
+  else if(dx < 0) dragGhost.style.transform = 'rotate(-15deg)';
+  else dragGhost.style.transform = 'rotate(0deg)';
+}
+
+function completeDragToCell(r,c){
+  if(currentPage === 1){
+    // ✅ ОШИБКА 1: проверка по эталону (selectedDir)
+    if(!selectedDir){
+      finishDrag();
+      return;
+    }
+    const delta = dirDelta(selectedDir);
+    if(r === carRow+delta.dr && c === carCol+delta.dc){
+      carRow = r; carCol = c;
+      finishDrag();
+      placeCar();
+      selectedDir = null;
+    } else {
+      showMessage('Ошибка! Машина поставлена неверно!','err');
+      speak('Ошибка! Машина поставлена неверно!');
+      addError();
+      finishDrag();
+    }
+    return;
+  }
+  
+  // страница 2: только соседние клетки
+  const dist = Math.abs(r - dragStartCell.r) + Math.abs(c - dragStartCell.c);
+  if(dist !== 1){
+    showMessage('Ошибка! Двигайтесь только на соседнюю клетку!','err');
+    addError();
+    finishDrag();
+    return;
+  }
+  
+  let actualDir = null;
+  if(r === dragStartCell.r-1 && c === dragStartCell.c) actualDir='up';
+  else if(r === dragStartCell.r+1 && c === dragStartCell.c) actualDir='down';
+  else if(c === dragStartCell.c-1 && r === dragStartCell.r) actualDir='left';
+  else if(c === dragStartCell.c+1 && r === dragStartCell.r) actualDir='right';
+  
+  carRow = r; carCol = c;
+  finishDrag();
+  placeCar();
+  
+  if(actualDir) userSequence.push(actualDir);
+}
+
+function finishDrag(){
+  if(dragGhost){ dragGhost.remove(); dragGhost=null; }
+  const car = grid.querySelector('.car');
+  if(car){ car.classList.remove('dragging'); car.style.opacity='1'; }
+  carDragging = false;
+}
+
+function onCellClick(r,c){
+  if(currentPage === 1){
+    // ✅ ОШИБКА 1: проверка по эталону
+    if(!selectedDir) return;
+    const delta = dirDelta(selectedDir);
+    if(r === carRow+delta.dr && c === carCol+delta.dc){
+      carRow = r; carCol = c;
+      placeCar();
+      selectedDir = null;
+    } else {
+      showMessage('Ошибка! Машина поставлена неверно!','err');
+      speak('Ошибка! Машина поставлена неверно!');
+      addError();
+    }
+  }
+}
+
+function dirDelta(dir){
+  switch(dir){
+    case 'up':    return {dr:-1,dc:0};
+    case 'down':  return {dr:1, dc:0};
+    case 'left':  return {dr:0, dc:-1};
+    case 'right': return {dr:0, dc:1};
+  }
+  return {dr:0,dc:0};
+}
+
+function speak(text){
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU';
+    u.rate = 0.95;
+    u.pitch = 1.05;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+const btns = {
+  btnUp:    {dir:'up',    word:'вверх'},
+  btnDown:  {dir:'down',  word:'вниз'},
+  btnLeft:  {dir:'left',  word:'влево'},
+  btnRight: {dir:'right', word:'вправо'}
+};
+
+Object.keys(btns).forEach(id=>{
+  const b = document.getElementById(id);
+  const cfg = btns[id];
+  b.addEventListener('click',()=>{
+    if(currentPage === 1){
+      // ✅ ОШИБКА 2: нажал новую кнопку, не выполнив предыдущую
+      if(selectedDir !== null){
+        showMessage('Ошибка! Задание кнопки не выполнено!','err');
+        speak('Ошибка! Задание кнопки не выполнено!');
+        addError();
+      }
+      
+      // ✅ ОШИБКА 3: клетки закончились
+      let canMove = true;
+      if(cfg.dir === 'up' && carRow === 0) canMove = false;
+      if(cfg.dir === 'down' && carRow === ROWS-1) canMove = false;
+      if(cfg.dir === 'left' && carCol === 0) canMove = false;
+      if(cfg.dir === 'right' && carCol === COLS-1) canMove = false;
+      
+      if(!canMove){
+        showMessage('Ошибка! Клетки закончились!','err');
+        speak('Ошибка! Клетки закончились!');
+        addError();
+        selectedDir = null;
+        return;
+      }
+      
+      // устанавливаем эталон и озвучиваем команду
+      selectedDir = cfg.dir;
+      speak(cfg.word);
+    } else {
+      // страница 2: просто озвучиваем команду
+      speak(cfg.word);
+    }
+  });
+});
+
+let msgTimer = null;
+function showMessage(text,type){
+  messageEl.textContent = text;
+  messageEl.className = 'message ' + (type||'err') + ' show';
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(()=>{ messageEl.classList.remove('show'); }, 2200);
+}
+
+function addError(){
+  errors++;
+  updateReport();
+}
+
+function updateReport(){
+  report.textContent = `Результат: допущено ошибок – ${errors}`;
+}
+
+function setupPage1(){
+  currentPage = 1;
+  title.textContent = 'Машина';
+  subtitle.textContent = 'Учим направления';
+  carRow = 0; carCol = 1;
+  errors = 0;
+  selectedDir = null;
+  updateReport();
+  buildGrid();
+  
+  extraRow.innerHTML = '';
+  
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'action-btn';
+  nextBtn.textContent = 'Далее ▶';
+  nextBtn.addEventListener('click',()=>setupPage2());
+  extraRow.appendChild(nextBtn);
+  
+  // ✅ (5) Кнопка-микрофон 🎤 на странице 1
+  const micBtn = document.createElement('button');
+  micBtn.className = 'mic-btn';
+  micBtn.innerHTML = '🎤 Нажми на микрофон и послушай задание!';
+  micBtn.addEventListener('click', () => {
+    speak('Нажми на кнопки со стрелками и выполни их задание!');
+  });
+  extraRow.appendChild(micBtn);
+  
+  heartsBg.classList.remove('active');
+  stopHearts();
+  
+  // ✅ (6) Диктор озвучивает задание при заходе на страницу 1
+  setTimeout(() => {
+    speak('Нажми на кнопки со стрелками и выполни их задание!');
+  }, 500);
+}
+
+function setupPage2(){
+  currentPage = 2;
+  title.textContent = 'Машина';
+  subtitle.textContent = 'Запомни и повтори';
+  carRow = 1; carCol = 0;
+  errors = 0;
+  updateReport();
+  buildGrid();
+  
+  rememberSequence = ['right','up','left','down','right'];
+  userSequence = [];
+  
+  extraRow.innerHTML = '';
+  
+  const checkBtn = document.createElement('button');
+  checkBtn.className = 'action-btn';
+  checkBtn.textContent = '🔍 Проверить';
+  checkBtn.addEventListener('click',()=>{
+    startHearts();
+    
+    if(userSequence.length < 5){
+      showMessage('Выполни все 5 шагов!','err');
+      addError();
+      return;
+    }
+    
+    let correct = true;
+    for(let i=0;i<5;i++){
+      if(userSequence[i] !== rememberSequence[i]){
+        correct = false;
+        break;
+      }
+    }
+    
+    if(correct){
+      showMessage('Молодец! Верно!','ok');
+      speak('Молодец! Верно!');
+    } else {
+      showMessage('Прослушай еще раз и выполни правильно!','err');
+      speak('Прослушай еще раз и выполни правильно!');
+      addError();
+      carRow = 1; carCol = 0;
+      userSequence = [];
+      placeCar();
+    }
+  });
+  
+  const repeatBtn = document.createElement('button');
+  repeatBtn.className = 'action-btn';
+  repeatBtn.textContent = '🔁 Повторить';
+  repeatBtn.addEventListener('click',()=>{
+    userSequence = [];
+    carRow = 1; carCol = 0;
+    placeCar();
+    speakSequence();
+  });
+  
+  extraRow.appendChild(checkBtn);
+  extraRow.appendChild(repeatBtn);
+  
+  setTimeout(()=>speakSequence(), 400);
+}
+
+function speakSequence(){
+  const words = {up:'вверх', down:'вниз', left:'влево', right:'вправо'};
+  window.speechSynthesis.cancel();
+  const texts = rememberSequence.map(d=>words[d]);
+  
+  speak('Запомни!');
+  setTimeout(()=>{
+    let i = 0;
+    function next(){
+      if(i < texts.length){
+        speak(texts[i]);
+        i++;
+        setTimeout(next, 1100);
+      }
+    }
+    next();
+  }, 1500);
+}
+
+let heartInterval = null;
+function startHearts(){
+  heartsBg.classList.add('active');
+  heartsBg.innerHTML = '';
+  function addHeart(){
+    const h = document.createElement('span');
+    h.className = 'heart';
+    h.textContent = '💖';
+    h.style.left = (Math.random()*96 + 2) + '%';
+    const dur = 6 + Math.random()*6;
+    h.style.animationDuration = dur + 's';
+    h.style.fontSize = (20 + Math.random()*20) + 'px';
+    h.style.opacity = 0.55 + Math.random()*0.35;
+    heartsBg.appendChild(h);
+    setTimeout(()=>h.remove(), dur*1000 + 500);
+  }
+  for(let i=0;i<12;i++) setTimeout(addHeart, i*400);
+  clearInterval(heartInterval);
+  heartInterval = setInterval(addHeart, 700);
+}
+
+function stopHearts(){
+  clearInterval(heartInterval);
+  heartsBg.innerHTML = '';
+}
+
+setupPage1();
+</script>
+</body>
+</html>
